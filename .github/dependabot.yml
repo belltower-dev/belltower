@@ -1,0 +1,38 @@
+# Dependency updates (SECURITY.md). Security updates open as soon as an
+# advisory lands, whatever the schedule; the weekly runs keep everything else
+# current in a few grouped pull requests. CI and Security run on each one.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+      # Major bumps arrive in one pull request too. When one breaks the build,
+      # comment `@dependabot ignore <name> major version` and the group is
+      # rebuilt without it.
+      major:
+        update-types: [major]
+    commit-message:
+      prefix: "chore(deps)"
+
+  # Actions are pinned to commit SHAs; Dependabot moves the SHA and the
+  # version comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"

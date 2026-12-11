@@ -1,3 +1,20 @@
 packages:
   - "packages/*"
   - "examples/*"
+
+# Packages allowed to run install scripts. Anything not listed is refused, so a
+# new dependency can't run code at install without being added here.
+allowBuilds:
+  # The platform binary comes from esbuild's optional dependencies; its
+  # postinstall only checks it, so it doesn't need to run.
+  esbuild: false
+
+# Patched versions of transitive dependencies, when an advisory has a fix the
+# direct dependency hasn't picked up yet. One line each, with the advisory and
+# the package it comes in through:
+#   "pkg@>=1.0.0 <1.2.3": ^1.2.3 # GHSA-xxxx-xxxx-xxxx, through some-dependency
+# overrides:
+
+# Advisories that can't reach a deployment, each with the reason (SECURITY.md).
+# auditConfig:
+#   ignoreGhsas: []

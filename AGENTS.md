@@ -38,6 +38,11 @@ built next.
   the spec's "Accessibility" section. A change that fails it doesn't merge.
 - **Docs move with the code.** When behavior changes, update the spec, and
   the plan's done-when checks if they're affected, in the same commit.
+- **Few dependencies, pinned.** Add one only when the platform can't do
+  the job. Pin exact versions, pin Actions to commit SHAs, and add a
+  package to `allowBuilds` in `pnpm-workspace.yaml` only if it can't work
+  without its install script. [SECURITY.md](SECURITY.md) says how
+  advisories are fixed or recorded.
 
 ## Commands
 

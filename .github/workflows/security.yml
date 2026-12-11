@@ -1,0 +1,92 @@
+# Known-vulnerable dependencies and static analysis (SECURITY.md), on every
+# push to main, every pull request and once a week, so a new advisory against
+# code nobody touched still turns up.
+#
+# - audit: fails on a high or critical advisory in a runtime dependency (what
+#   a deployment runs), and on a critical advisory in any dependency, dev
+#   tooling included. Everything else is listed in the run summary and raised
+#   as a warning. Fix by upgrading, or with an override in
+#   pnpm-workspace.yaml; an advisory that can't reach a deployment goes in
+#   auditConfig.ignoreGhsas there, with the reason.
+# - semgrep: community rules for JavaScript, TypeScript and leaked secrets.
+#   Fails on ERROR findings; WARNING findings are listed in the summary. Runs
+#   from the official image with metrics off, so no code leaves the runner.
+#
+# Separate from CI so a new advisory shows as its own failed check.
+name: Security
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "30 6 * * 1" # Mondays 06:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: All dependencies (report only)
+        run: |
+          pnpm audit > audit.txt 2>&1 || true
+          {
+            echo "## pnpm audit, all dependencies"
+            echo '```'
+            cat audit.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if counts=$(grep -E '^Severity:' audit.txt); then
+            echo "::warning title=pnpm audit, all dependencies::$(grep -E 'vulnerabilities found' audit.txt). ${counts}. Listed in the run summary."
+          fi
+      - name: Any dependency, critical
+        run: pnpm audit --audit-level=critical
+      - name: Runtime dependencies, high and critical
+        if: ${{ !cancelled() }}
+        run: pnpm audit --prod --audit-level=high
+
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan
+        run: |
+          semgrep scan --metrics=off \
+            --config p/javascript --config p/typescript --config p/secrets \
+            --text --output semgrep.txt --json-output=semgrep.json . || true
+          {
+            echo "## Semgrep"
+            echo '```'
+            cat semgrep.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail on ERROR findings
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          r = json.load(open("semgrep.json"))["results"]
+          errors = [x for x in r if x["extra"]["severity"] == "ERROR"]
+          for x in errors:
+              print(f'{x["path"]}:{x["start"]["line"]} {x["check_id"]}')
+          print(f"{len(r)} findings, {len(errors)} at ERROR")
+          sys.exit(1 if errors else 0)
+          PY

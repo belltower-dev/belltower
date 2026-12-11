@@ -94,6 +94,9 @@ real AWS deployment of `examples/aws-sam`.
 - Fonts a theme names are fetched once from Google Fonts at build and
   served from the page's own `fonts/` folder; the Store port takes bytes.
   Tested, and checked against Google Fonts with real families.
+- CI (typecheck and tests) and a Security workflow (`pnpm audit`,
+  Semgrep) on GitHub Actions; Dependabot for npm and Actions;
+  `SECURITY.md` with private vulnerability reporting.
 
 **Next, in order:**
 

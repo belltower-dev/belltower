@@ -1,0 +1,5 @@
+# Paths .github/workflows/security.yml doesn't scan. Semgrep stops using its
+# built-in defaults once this file exists, so they are repeated here.
+node_modules/
+dist/
+*.min.js
