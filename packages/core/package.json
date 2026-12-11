@@ -24,6 +24,6 @@
     "test/contracts"
   ],
   "dependencies": {
-    "lucide": "1.66.0"
+    "lucide": "1.88.0"
   }
 }
