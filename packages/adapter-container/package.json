@@ -29,6 +29,6 @@
     "nodemailer": "10.6.4"
   },
   "devDependencies": {
-    "@types/node": "20.19.43"
+    "@types/node": "26.6.11"
   }
 }
