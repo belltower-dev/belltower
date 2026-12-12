@@ -41,7 +41,8 @@ built next.
 - **Few dependencies, pinned.** Add one only when the platform can't do
   the job. Pin exact versions, pin Actions to commit SHAs, and add a
   package to `allowBuilds` in `pnpm-workspace.yaml` only if it can't work
-  without its install script. [SECURITY.md](SECURITY.md) says how
+  without its install script. `@types/node` stays on the major version
+  of the oldest Node in `engines`. [SECURITY.md](SECURITY.md) says how
   advisories are fixed or recorded.
 
 ## Commands

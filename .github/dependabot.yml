@@ -11,6 +11,11 @@ updates:
       time: "06:00"
       timezone: Etc/UTC
     open-pull-requests-limit: 10
+    ignore:
+      # Types match the oldest Node in `engines` (22), so code can't use APIs
+      # newer runtimes add. Move this with `engines`.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
