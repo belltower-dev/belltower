@@ -24,7 +24,7 @@ import {
 import { nodeHttpClient } from "./node-http-client.ts"
 import { everyMinute } from "./schedule.ts"
 import { serveFetch } from "./server.ts"
-import { CliError, containerNotifiers, envSecrets, EXIT, loadSetup, storeFromFlag, type Setup } from "./setup.ts"
+import { CliError, containerNotifiers, envSecrets, EXIT, loadSetup, parseAdapter, storeFromFlag, type Setup } from "./setup.ts"
 
 /*
  * The `belltower` command for the container adapter (docs/spec.md, "The
@@ -52,6 +52,10 @@ Options:
                     Default: $BELLTOWER_CONFIG, or belltower.config.json
   --regions <list>  The deployment's regions, separated by commas
                     Default: $BELLTOWER_REGIONS, or "local"
+  --adapter <name>  validate, notes push: the adapter the regions run on,
+                    aws or container, so the config is checked against
+                    what that adapter can do
+                    Default: $BELLTOWER_ADAPTER, or container
   --store <where>   Where results, incidents and status are kept: a folder,
                     or s3://bucket/prefix for S3-compatible storage
                     Default: $BELLTOWER_STORE, or ./belltower-data
@@ -83,6 +87,7 @@ export interface Io {
 const OPTIONS = {
   config: { type: "string" },
   regions: { type: "string" },
+  adapter: { type: "string" },
   store: { type: "string" },
   region: { type: "string" },
   port: { type: "string" },
@@ -116,13 +121,18 @@ export async function runCli(argv: readonly string[], io: Io, signal?: AbortSign
 
     const configPath = values.config ?? io.env.BELLTOWER_CONFIG ?? "belltower.config.json"
     const regionsFlag = values.regions ?? io.env.BELLTOWER_REGIONS ?? "local"
+    const adapter = parseAdapter(values.adapter ?? io.env.BELLTOWER_ADAPTER ?? "container")
+    // This command runs checks, decide() and serve on the container adapter only.
+    if (adapter !== "container" && ["run checks", "run decide", "serve"].includes(command)) {
+      throw usage(`${command} runs on the container adapter, so it can't take --adapter ${adapter}.`, "Leave out --adapter, or unset BELLTOWER_ADAPTER.")
+    }
     const storeDir = values.store ?? io.env.BELLTOWER_STORE ?? "belltower-data"
     const dryRun = values["dry-run"] === true
     const report = (result: unknown, human: string) => io.out(json ? JSON.stringify({ format: CLI_FORMAT, command, ok: true, result }) : human)
 
     switch (command) {
       case "validate": {
-        const setup = await loadSetup(configPath, regionsFlag)
+        const setup = await loadSetup(configPath, regionsFlag, adapter)
         report(
           { checks: setup.config.checks.length, byRegion: setup.byRegion },
           `The config is valid: ${setup.config.checks.length} checks across ${setup.regions.map((r) => r.name).join(", ")}.`,
@@ -150,7 +160,7 @@ export async function runCli(argv: readonly string[], io: Io, signal?: AbortSign
         return EXIT.ok
       }
       case "notes push": {
-        const setup = await loadSetup(configPath, regionsFlag)
+        const setup = await loadSetup(configPath, regionsFlag, adapter)
         const dir = values.dir ?? "notes"
         let names: string[]
         try {

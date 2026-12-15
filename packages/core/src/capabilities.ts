@@ -22,6 +22,18 @@ export interface Region {
   capabilities: Capabilities
 }
 
+/**
+ * What a region on each adapter can do. Adapters use their own entry, and
+ * the command line reads the table to check a config for a deployment on
+ * another adapter. The TLS inspector arrives with certificate checks.
+ */
+export const ADAPTER_CAPABILITIES = {
+  aws: { tlsInspector: false, inbox: false, sms: true, skipTlsVerify: true, timingBreakdown: true },
+  container: { tlsInspector: false, inbox: false, sms: false, skipTlsVerify: true, timingBreakdown: true },
+} as const satisfies Record<string, Capabilities>
+
+export type AdapterName = keyof typeof ADAPTER_CAPABILITIES
+
 export interface AssignmentError {
   check: string
   /** The check's field the error is about. */

@@ -23,15 +23,15 @@ and pnpm. `pnpm install` at the repository root installs esbuild, which
 bundles the TypeScript.
 
 1. **Edit `belltower.config.json`.** Replace the example checks with your
-   own. Check it with the container adapter's CLI:
+   own. Check it with the `belltower` CLI:
 
    ```sh
-   pnpm exec belltower validate --config belltower.config.json --regions us-east-1,eu-west-1
+   pnpm exec belltower validate --config belltower.config.json --adapter aws --regions us-east-1,eu-west-1
    ```
 
-   This checks the config as the container adapter would run it, which
-   can't send SMS. The Lambda functions check it again at cold start with
-   what AWS can do, and fail with every problem listed if it doesn't fit.
+   `--adapter aws` checks the config against what Lambda regions can do,
+   so SMS notifiers are accepted. The Lambda functions check it again at
+   cold start, and fail with every problem listed if it doesn't fit.
 
 2. **Store the secrets the config names** in SSM Parameter Store, in the
    primary region, under `/belltower/`:

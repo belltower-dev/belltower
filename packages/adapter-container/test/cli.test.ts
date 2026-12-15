@@ -72,6 +72,34 @@ describe("belltower validate", () => {
     expect(parsed.errors).toContainEqual({ code: "required", path: "/checks/0/url", message: "is required: the http or https URL to request." })
   })
 
+  const withSms = {
+    components: [{ name: "Website" }],
+    notifiers: [{ id: "on-call", type: "sms", to: ["+15555550100"] }],
+    checks: [{ id: "home", type: "http", component: "Website", url: "https://example.com/" }],
+  }
+
+  it("refuses an sms notifier for container regions", async () => {
+    const { run, err } = await workspace(withSms)
+    expect(await run("validate")).toBe(3)
+    expect(err[0]).toContain("/notifiers/0/type: an sms notifier is configured, but no region's adapter can send SMS.")
+  })
+
+  it("accepts an sms notifier with --adapter aws, or BELLTOWER_ADAPTER", async () => {
+    const { run, out, io } = await workspace(withSms)
+    expect(await run("validate", "--adapter", "aws")).toBe(0)
+    io.env.BELLTOWER_ADAPTER = "aws"
+    expect(await run("validate")).toBe(0)
+    expect(out).toEqual(["The config is valid: 1 checks across us, eu.", "The config is valid: 1 checks across us, eu."])
+  })
+
+  it("exits 2 for an adapter it doesn't know, and for running on another adapter", async () => {
+    const { run, err } = await workspace(withSms)
+    expect(await run("validate", "--adapter", "mainframe")).toBe(2)
+    expect(err[0]).toBe('--adapter: "mainframe" isn\'t an adapter. Pass the adapter the deployment\'s regions run on: aws or container.')
+    expect(await run("run", "decide", "--adapter", "aws")).toBe(2)
+    expect(err[1]).toContain("run decide runs on the container adapter, so it can't take --adapter aws.")
+  })
+
   it("exits 3 when the config file is missing, saying how to point at one", async () => {
     const { io } = await workspace()
     expect(await runCli(["validate", "--config", "/nowhere/belltower.config.json"], io)).toBe(3)

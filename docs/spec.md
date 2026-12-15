@@ -818,6 +818,7 @@ it the same way, so it follows these rules:
 | --- | --- |
 | `--config <file>`: `.json` (a `$schema` key is allowed), `.js`, `.mjs` or `.ts` with the config as its default export | `$BELLTOWER_CONFIG`, then `belltower.config.json` |
 | `--regions <a,b>`: the deployment's regions | `$BELLTOWER_REGIONS`, then `local` |
+| `--adapter <name>`: the adapter those regions run on, `aws` or `container`. `validate` and `notes push` check the config against what that adapter can do | `$BELLTOWER_ADAPTER`, then `container` |
 | `--store <where>`: a folder for the local-folder Store, or `s3://bucket/prefix` for S3-compatible storage | `$BELLTOWER_STORE`, then `./belltower-data` |
 | `--port <n>` | `$PORT`, then 8080 |
 
@@ -830,7 +831,10 @@ flags.
 
 Secrets are environment variables, named in the config. On this adapter,
 notifiers are webhooks and email; an SMS notifier stops the command with
-exit code 3 and the notifier's path. Email goes by SMTP, set by two
+exit code 3 and the notifier's path. A deployment on the AWS adapter
+checks its config with `belltower validate --adapter aws`, which accepts
+SMS notifiers. `run checks`, `run decide` and `serve` always run on the
+container adapter and stop with exit code 2 if given another one. Email goes by SMTP, set by two
 secrets: `BELLTOWER_SMTP_URL` (`smtp://user:password@smtp.example.com:587`,
 or `smtps://` for port 465) and `BELLTOWER_EMAIL_FROM`. A command that
 would send email checks both at startup and stops with exit code 3 if

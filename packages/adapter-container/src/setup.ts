@@ -4,7 +4,9 @@ import { pathToFileURL } from "node:url"
 import { emailNotifier, smtpSettings } from "./email-notifier.ts"
 import { localFolderStore } from "./local-folder-store.ts"
 import {
+  ADAPTER_CAPABILITIES,
   s3Store,
+  type AdapterName,
   type Store,
   buildNotifiers,
   validateConfig,
@@ -22,12 +24,19 @@ import {
  */
 
 /** What a region on the container adapter can do. */
-export const CONTAINER_CAPABILITIES: Capabilities = {
-  tlsInspector: false,
-  inbox: false,
-  sms: false,
-  skipTlsVerify: true,
-  timingBreakdown: true,
+export const CONTAINER_CAPABILITIES: Capabilities = ADAPTER_CAPABILITIES.container
+
+/** The adapter an --adapter value names, for checking a config against that adapter's regions. */
+export function parseAdapter(value: string): AdapterName {
+  if (Object.hasOwn(ADAPTER_CAPABILITIES, value)) return value as AdapterName
+  throw new CliError(EXIT.usage, [
+    {
+      code: "usage",
+      path: "--adapter",
+      message: `"${value}" isn't an adapter.`,
+      fix: `Pass the adapter the deployment's regions run on: ${Object.keys(ADAPTER_CAPABILITIES).join(" or ")}.`,
+    },
+  ])
 }
 
 /** Raised for anything the user can fix: a bad flag, file or config. */
@@ -56,7 +65,7 @@ export function envSecrets(env: NodeJS.ProcessEnv = process.env): Secrets {
   return { get: async (name) => env[name] ?? null }
 }
 
-export function parseRegions(value: string): Region[] {
+export function parseRegions(value: string, capabilities: Capabilities = CONTAINER_CAPABILITIES): Region[] {
   const names = value.split(",").map((s) => s.trim()).filter(Boolean)
   const bad = names.find((n) => !/^[a-z0-9][a-z0-9_-]*$/.test(n))
   if (!names.length || bad !== undefined) {
@@ -69,7 +78,7 @@ export function parseRegions(value: string): Region[] {
       },
     ])
   }
-  return [...new Set(names)].map((name) => ({ name, capabilities: CONTAINER_CAPABILITIES }))
+  return [...new Set(names)].map((name) => ({ name, capabilities }))
 }
 
 /** Reads a config file: JSON, or a JS or TS module whose default export is the config. */
@@ -101,8 +110,8 @@ export interface Setup {
   regions: Region[]
 }
 
-export async function loadSetup(configPath: string, regionsFlag: string): Promise<Setup> {
-  const regions = parseRegions(regionsFlag)
+export async function loadSetup(configPath: string, regionsFlag: string, adapter: AdapterName = "container"): Promise<Setup> {
+  const regions = parseRegions(regionsFlag, ADAPTER_CAPABILITIES[adapter])
   const result = validateConfig(await loadConfigFile(configPath), regions)
   if (!result.ok) throw new CliError(EXIT.configInvalid, result.issues)
   return { config: result.config, byRegion: result.byRegion, regions }

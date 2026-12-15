@@ -1,6 +1,7 @@
 // The HTTP client alone, so the Lambda bundle leaves out the container's SMTP and server code.
 import { nodeHttpClient } from "@belltower/adapter-container/node-http-client"
 import {
+  ADAPTER_CAPABILITIES,
   buildNotifiers,
   cachedFonts,
   googleFonts,
@@ -36,14 +37,8 @@ import { credentialsFromEnv, sesNotifier, snsNotifier, ssmSecrets, type AwsConte
  *   BELLTOWER_EMAIL_FROM     the verified SES sender, if any notifier sends email
  */
 
-/** What a Lambda region can do. The TLS inspector arrives with certificate checks. */
-export const AWS_CAPABILITIES: Capabilities = {
-  tlsInspector: false,
-  inbox: false,
-  sms: true,
-  skipTlsVerify: true,
-  timingBreakdown: true,
-}
+/** What a Lambda region can do. */
+export const AWS_CAPABILITIES: Capabilities = ADAPTER_CAPABILITIES.aws
 
 export interface HandlerOptions {
   env?: NodeJS.ProcessEnv
