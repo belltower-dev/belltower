@@ -26,7 +26,7 @@
   ],
   "dependencies": {
     "@belltower/core": "workspace:*",
-    "nodemailer": "10.6.4"
+    "nodemailer": "10.6.7"
   },
   "devDependencies": {
     "@types/node": "22.20.8"
