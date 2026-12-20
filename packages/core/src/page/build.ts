@@ -81,7 +81,7 @@ export async function buildPage(deps: BuildPageDeps): Promise<BuildPageResult> {
   const theme = await loadTheme(page.page.theme, deps)
   if (typeof theme === "string") return { ok: false, problems: [theme] }
   const resolved = resolveTheme(theme, page.page.states)
-  const contrast = checkContrast(resolved)
+  const contrast = checkContrast(resolved, page.page.design)
   if (contrast.length) return { ok: false, problems: contrast.map(describeProblem) }
 
   const now = deps.clock.now()
@@ -94,10 +94,12 @@ export async function buildPage(deps: BuildPageDeps): Promise<BuildPageResult> {
   const warnings: string[] = []
   const fontFiles: Record<string, string | Uint8Array> = {}
   const faces: string[] = []
+  const asked = new Set<string>()
   if (deps.loadFont) {
-    for (const [role, stack] of [["font-sans", resolved.fonts.sans], ["font-mono", resolved.fonts.mono]] as const) {
+    for (const [role, stack] of [["font-sans", resolved.fonts.sans], ["font-heading", resolved.fonts.heading], ["font-mono", resolved.fonts.mono]] as const) {
       const family = firstFamily(stack)
-      if (!family) continue
+      if (!family || asked.has(family)) continue
+      asked.add(family)
       try {
         const font = await deps.loadFont(family)
         if (!font) {
@@ -115,7 +117,7 @@ export async function buildPage(deps: BuildPageDeps): Promise<BuildPageResult> {
 
   const files: Record<string, string | Uint8Array> = {
     ...fontFiles,
-    "style.css": `${faces.length ? `${faces.join("\n")}\n` : ""}${themeCss(resolved)}\n${PAGE_CSS}`,
+    "style.css": `${faces.length ? `${faces.join("\n")}\n` : ""}${themeCss(resolved, page.page.design)}\n${PAGE_CSS}`,
     "index.html": statusPage(model).html,
     "index.md": statusMarkdown(model),
     "components.html": componentsPage(model),

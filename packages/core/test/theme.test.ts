@@ -84,6 +84,17 @@ describe("the theme", () => {
     expect(checkContrast(resolved).filter((p) => p.mode === "light")).toEqual([])
   })
 
+  it("checks text against the band's dots, only when they're drawn", () => {
+    // Passes on the plain background at 4.6:1 or so, and drops under 4.5:1 over a dot.
+    const theme: RegistryTheme = { cssVars: { light: {}, dark: { ...NEUTRAL_THEME.cssVars.dark, background: "#000", card: "#000", muted: "#000", "muted-foreground": "#767676" } } }
+    const resolved = resolveTheme(theme)
+    expect(checkContrast(resolved)).toEqual([])
+    expect(checkContrast(resolved, { band: true })).toEqual([])
+    const problems = checkContrast(resolved, { band: true, dots: true })
+    expect(problems.map((p) => p.pair)).toEqual(["Secondary text on the band's dots"])
+    expect(checkContrast(resolveTheme(), { band: true, dots: true })).toEqual([])
+  })
+
   it("says which colors it can't read", () => {
     const theme: RegistryTheme = { cssVars: { light: { background: "var(--white)" }, dark: {} } }
     expect(checkContrast(resolveTheme(theme)).map(describeProblem)[0]).toContain("isn't a color the build can read")

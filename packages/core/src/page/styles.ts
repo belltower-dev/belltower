@@ -1,4 +1,5 @@
-import type { ModeVars, ResolvedTheme } from "./theme.ts"
+import type { PageDesign } from "../config.ts"
+import { DOT_OPACITY, type ModeVars, type ResolvedTheme } from "./theme.ts"
 
 /*
  * The status page's stylesheet: plain CSS in the shadcn/ui look, reading
@@ -19,13 +20,15 @@ const declarations = (vars: ModeVars) =>
 const quoteFamily = (f: string) => f.split(",").map((s) => s.trim()).filter(Boolean).join(", ")
 
 /** The theme's variables for light, dark, and the viewer's own setting. */
-export function themeCss(theme: ResolvedTheme): string {
+export function themeCss(theme: ResolvedTheme, design: PageDesign = {}): string {
   const sans = theme.fonts.sans ? `${quoteFamily(theme.fonts.sans)}, ` : ""
+  const heading = theme.fonts.heading ? `${quoteFamily(theme.fonts.heading)}, ` : ""
   const mono = theme.fonts.mono ? `${quoteFamily(theme.fonts.mono)}, ` : ""
   return `:root {
   color-scheme: light;
   --radius: ${theme.radius};
   --font-sans: ${sans}ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-heading: ${heading}var(--font-sans);
   --font-mono: ${mono}ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 ${declarations(theme.light)}
 }
@@ -39,7 +42,11 @@ ${declarations(theme.dark).replace(/^/gm, "  ")}
   color-scheme: dark;
 ${declarations(theme.dark)}
 }
-`
+${design.band ? `.band > .skip, .band .site-header, .band .hero {
+  color-scheme: dark;
+${declarations(theme.dark)}
+}
+` : ""}`
 }
 
 export const PAGE_CSS = `*, ::before, ::after { box-sizing: border-box; border: 0 solid var(--border); }
@@ -93,6 +100,7 @@ a:hover { text-decoration-thickness: 2px; }
 main.wrap { padding-top: 2.5rem; padding-bottom: 4rem; }
 @media (min-width: 640px) { main.wrap { padding-top: 3.5rem; padding-bottom: 5rem; } }
 section { margin-top: 2.5rem; }
+h1, h2, h3, .brand { font-family: var(--font-heading); }
 h1 { font-size: 1.875rem; line-height: 1.2; font-weight: 600; letter-spacing: -.025em; }
 @media (min-width: 640px) { h1 { font-size: 2.25rem; } }
 h2 { font-size: 1.125rem; line-height: 1.4; font-weight: 600; letter-spacing: -.01em; }
@@ -135,6 +143,9 @@ a.pill-link:hover { background: var(--muted); text-decoration: underline; }
 .btn-outline { background: var(--background); border-color: var(--border); box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); }
 .btn-outline:hover, .btn-ghost:hover { background: var(--muted); }
 
+.pills .btn, .pills select { border-radius: 9999px; }
+@media (min-width: 768px) { .pills .tabs a { border-radius: 9999px; } }
+
 .card { display: block; background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px); box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); }
 .card-body { display: flex; flex-direction: column; gap: .75rem; padding: 1.25rem 1.5rem; }
 a.card { text-decoration: none; height: 100%; }
@@ -155,6 +166,20 @@ a.card:hover { background: var(--muted); }
   .hero .meta { justify-content: center; }
   .hero .affected ul { align-items: center; }
 }
+/* The optional band: the header and the headline in the dark mode's colors, edge to edge. Its top margin cancels main's padding. */
+.band { overflow-x: clip; }
+.band > .skip { color: var(--foreground); }
+.band .site-header { background: var(--background); color: var(--foreground); border-bottom: 0; }
+.band .logo-dark { display: block; }
+.band .logo-light.has-dark { display: none; }
+.band .hero { position: relative; isolation: isolate; margin-top: -2.5rem; padding: 3.5rem 0 4rem; color: var(--foreground); }
+.band .hero::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--background); }
+.dots .hero::before { background-image: radial-gradient(color-mix(in oklab, var(--foreground) ${DOT_OPACITY * 100}%, transparent) 1px, transparent 1.5px); background-size: 28px 28px; }
+.band h1 { letter-spacing: -.04em; }
+.band h2 { letter-spacing: -.025em; }
+.band .hero ~ .notice { margin: 1.5rem 0 0; }
+@media (min-width: 640px) { .band .hero { margin-top: -3.5rem; padding: 4.5rem 0 5.5rem; } .band .hero h1 { font-size: 3rem; } }
+@media (min-width: 1024px) { .band .hero h1 { font-size: 4rem; } }
 .affected ul { display: flex; flex-direction: column; gap: .375rem; margin-top: 1rem; }
 .affected li { display: flex; align-items: center; gap: .5rem; }
 .affected li .icon { width: 1.125rem; height: 1.125rem; }

@@ -121,6 +121,16 @@ export interface PageImage {
   wordmark?: boolean
 }
 
+/** Layout choices a theme's variables can't express. */
+export interface PageDesign {
+  /** The header and the Status page's headline sit on a full-width band in the dark mode's colors, in both modes. */
+  band?: boolean
+  /** A dot pattern behind the band's headline. Needs band. */
+  dots?: boolean
+  /** Fully rounded buttons, tabs and select. */
+  pills?: boolean
+}
+
 /** The status page and its branding (docs/spec.md, "Branding"). */
 export interface PageConfig {
   name: string
@@ -131,6 +141,7 @@ export interface PageConfig {
   /** A shadcn/ui registry theme: a file path or URL resolved at build, or the theme itself. */
   theme?: string | Readonly<Record<string, unknown>>
   states?: Partial<Record<StateMark, { light: string; dark: string }>>
+  design?: PageDesign
   footer?: { text?: string; links: readonly { text: string; url: string }[] }
   poweredBy: boolean
   reportProblem?: string
@@ -415,6 +426,16 @@ function readPage(root: Fields): PageConfig {
     }
     sf.finish()
   }
+  let design: PageConfig["design"]
+  const df = f.object("design")
+  if (df) {
+    const band = df.boolean("band", false)
+    const dots = df.boolean("dots", false)
+    const pills = df.boolean("pills", false)
+    if (dots && !band) df.error("dots", "conflict", "is set without band.", "Set band too; the dots are drawn on it.")
+    df.finish()
+    design = { ...(band ? { band } : {}), ...(dots ? { dots } : {}), ...(pills ? { pills } : {}) }
+  }
   f.replaced("mode", "was removed: the page always starts on the viewer's system setting, and viewers can choose light or dark.", "Remove page.mode.")
 
   let footer: PageConfig["footer"]
@@ -446,6 +467,7 @@ function readPage(root: Fields): PageConfig {
     ...(favicon !== undefined ? { favicon } : {}),
     ...(theme !== undefined ? { theme } : {}),
     ...(states ? { states } : {}),
+    ...(design ? { design } : {}),
     ...(footer ? { footer } : {}),
     ...(reportProblem !== undefined ? { reportProblem } : {}),
   }

@@ -94,6 +94,11 @@ export function uptime90(days: readonly Day[]): number | null {
 
 // ---------- Small shared pieces ----------
 
+function designClass(design: PageModel["page"]["design"]): string {
+  const on = (["band", "dots", "pills"] as const).filter((k) => design?.[k])
+  return on.length ? ` class="${on.join(" ")}"` : ""
+}
+
 function stateIcon(state: ComponentState, cls = ""): string {
   return icon(state, `s-${state}${cls ? ` ${cls}` : ""}`)
 }
@@ -167,7 +172,7 @@ export function layout(model: PageModel, l: Layout): string {
 <link rel="alternate" type="application/feed+json" title="${esc(p.name)} incidents and maintenance (JSON Feed)" href="${r}feed.json">
 ${p.favicon ? `<link rel="icon" href="${asset(p.favicon)}">\n` : ""}<script>try{var m=localStorage.getItem("belltower-mode");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}</script>
 </head>
-<body${l.watch ? ` data-watch="${esc(l.watch)}"` : ""}>
+<body${designClass(p.design)}${l.watch ? ` data-watch="${esc(l.watch)}"` : ""}>
 <a class="skip btn btn-outline btn-sm" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap">
@@ -545,12 +550,13 @@ export function statusPage(model: PageModel): { html: string } {
   const week = model.incidents.filter((i) => !i.open && model.now.getTime() - Date.parse(i.start) < 7 * DAY)
   const single = model.groups.length === 1 ? model.groups[0] : undefined
   const watch = `${overall}|${model.status.components.map((c) => `${c.name}:${c.state}`).join(",")}`
-  const body = `${model.notices.map(noticeBlock).join("")}
-<div id="changed" class="notice changed" role="status" aria-live="polite">${icon("info", "muted")}<div class="row"><p></p><a class="btn btn-outline btn-sm" href="index.html">Reload</a></div></div>
-<div class="hero">
+  const notices = `${model.notices.map(noticeBlock).join("")}
+<div id="changed" class="notice changed" role="status" aria-live="polite">${icon("info", "muted")}<div class="row"><p></p><a class="btn btn-outline btn-sm" href="index.html">Reload</a></div></div>`
+  // The band runs on from the header, so notices go under it.
+  const body = `${model.page.design?.band ? "" : `${notices}\n`}<div class="hero">
 ${headlineBlock(model, text, overall)}
 ${affectedBlock(model, root)}
-</div>
+</div>${model.page.design?.band ? `\n${notices}` : ""}
 ${open.length ? `<section aria-labelledby="open-h" class="stack"><h2 id="open-h">Open incidents</h2>${open.map((i) => openIncidentCard(model, i, root)).join("")}</section>` : ""}
 ${live.length ? `<section aria-labelledby="maint-h" class="stack"><h2 id="maint-h">Maintenance in progress</h2>${live.map((m) => maintenanceCard(m, root)).join("")}</section>` : ""}
 ${

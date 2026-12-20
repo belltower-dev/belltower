@@ -601,8 +601,9 @@ From the config's `page` section:
 | `name`, `link` | The deployment's name and home page. With `link`, the logo and name in the header link there (named "Go to {name}" for screen readers); without it they link to the Status page, which the Status tab also reaches. `name` is required when `page` is set | `Status` |
 | `logo`, `logoDark` | `{ "src", "alt" }`: an image address (SVG preferred) and its required alt text. The header shows the logo, then the name in text. A logo that already spells out the name sets `"wordmark": true` on `logo`: the name text is then left out, and screen readers still hear the name from the header link's label ("Go to {name}", or "{name} status, home") | the name in text |
 | `favicon` | Image address | none |
-| `theme` | A theme in the shadcn/ui registry format: a file path, a URL fetched at build, or the same object inline. Its light and dark variables (`background`, `foreground`, `card`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `input`, `ring`, `chart-1` to `chart-5`, `radius`) and fonts (`font-sans`, `font-mono`, `font-serif`) style the page | Belltower's neutral theme |
+| `theme` | A theme in the shadcn/ui registry format: a file path, a URL fetched at build, or the same object inline. Its light and dark variables (`background`, `foreground`, `card`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `input`, `ring`, `chart-1` to `chart-5`, `radius`) and fonts (`font-sans`, `font-heading`, `font-mono`, `font-serif`) style the page | Belltower's neutral theme |
 | `states` | Colors for the six day and state marks (`operational`, `degraded`, `partial`, `major`, `maintenance`, `nodata`), each with a light and a dark value, for a deployment that already has its own status colors | Belltower's state colors, with the theme's `destructive` for Major outage |
+| `design` | Layout choices, each `true` or `false`: `band` puts the header and the Status page's headline on a full-width band in the dark mode's colors, `dots` draws a dot pattern on that band, `pills` fully rounds buttons, tabs and the theme menu | all off |
 | `footer` | `{ "text", "links": [{ "text", "url" }] }` | none |
 | `poweredBy` | Show "Powered by Belltower" | `true` |
 | `reportProblem` | An http, https or mailto address for a "Report a problem" link | none |
@@ -611,7 +612,8 @@ From the config's `page` section:
   `muted` and `border`; text from `foreground`; buttons and links from
   `primary`; outages from `destructive`; corners from `radius`. The focus
   outline and control borders use the text colors, so they pass whenever
-  the text does. Fonts named by the theme (`font-sans`, `font-mono`) are fetched
+  the text does. Headings use `font-heading`, or `font-sans` without it.
+  Fonts named by the theme (`font-sans`, `font-heading`, `font-mono`) are fetched
   once at build from Google Fonts, where shadcn/ui and tweakcn themes take
   them from, and served from the page's own `fonts/` folder, so visitors
   make no third-party requests. Only the font's name is sent. Rebuilds
@@ -627,6 +629,9 @@ From the config's `page` section:
   controls and the focus indicator 3:1, and the primary button's text on
   its fill. A failing pair stops the build with the two colors, the ratio,
   and the nearest value that passes.
+- **The band** looks the same in light and dark mode, and shows `logoDark`
+  when there is one. The dark mode's contrast checks cover it, and text is
+  also checked against the dots. Notices sit just under the band.
 - **Styles and icons:** the page has its own small stylesheet in the
   shadcn/ui look, which reads only the theme's variables and the state
   colors, with no CSS framework. Icons are Lucide, the set shadcn/ui uses,

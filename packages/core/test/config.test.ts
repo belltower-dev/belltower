@@ -307,6 +307,12 @@ describe("the page section", () => {
     expect(result.ok && result.config.components[0]).toEqual({ name: "Website", group: "Apps", description: "The web app", link: "https://app.example.com/", credits: [] })
   })
 
+  it("reads the design choices, and refuses dots without the band", () => {
+    const read = validateConfig({ ...base(), page: { name: "Example", design: { band: true, dots: true, pills: false } } }, regions)
+    expect(read.ok && read.config.page.design).toEqual({ band: true, dots: true })
+    expect(errorsFor({ ...base(), page: { name: "Example", design: { dots: true } } } as never)).toEqual(["page.design.dots: is set without band. Set band too; the dots are drawn on it."])
+  })
+
   it("names each problem with the page's fields", () => {
     const errors = errorsFor({
       ...base(),

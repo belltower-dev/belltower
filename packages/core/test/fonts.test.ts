@@ -47,10 +47,10 @@ describe("googleFonts", () => {
 })
 
 describe("buildPage with fonts", () => {
-  async function world(fontSans: string) {
+  async function world(fontSans: string, fontHeading?: string) {
     const result = validateConfig(
       {
-        page: { name: "Example", theme: { cssVars: { theme: { "font-sans": fontSans, "font-mono": "ui-monospace, monospace" }, light: {}, dark: {} } } },
+        page: { name: "Example", theme: { cssVars: { theme: { "font-sans": fontSans, ...(fontHeading ? { "font-heading": fontHeading } : {}), "font-mono": "ui-monospace, monospace" }, light: {}, dark: {} } } },
         components: [{ name: "Website" }],
         notifiers: [{ id: "ops", type: "webhook", secret: "HOOK" }],
         checks: [{ id: "home", type: "http", component: "Website", url: "https://www.example.com/" }],
@@ -81,6 +81,17 @@ describe("buildPage with fonts", () => {
     expect(asked.length).toBe(fetched)
     expect(second.ok && second.files["style.css"]).toContain("url(fonts/inter-1.woff2)")
     expect(second.ok && second.files["fonts/inter-1.woff2"]).toBeUndefined()
+  })
+
+  it("loads a family once when headings and text share it", async () => {
+    const store = await world("Inter, sans-serif", "Inter, serif")
+    const { fetchImpl } = fakeGoogle()
+    const result = await buildPage({ store, clock: { now: () => now }, siteUrl: "https://status.example.com/", loadFont: googleFonts(fetchImpl) })
+    if (!result.ok) throw new Error(result.problems.join("\n"))
+    const single = await buildPage({ store: await world("Inter, sans-serif"), clock: { now: () => now }, siteUrl: "https://status.example.com/", loadFont: googleFonts(fakeGoogle().fetchImpl) })
+    const faces = (css: unknown) => String(css).match(/@font-face/g)?.length
+    expect(faces(result.files["style.css"])).toBe(single.ok ? faces(single.files["style.css"]) : -1)
+    expect(result.files["style.css"]).toContain("--font-heading: Inter, serif, var(--font-sans);")
   })
 
   it("warns, and still builds, when a font isn't available", async () => {

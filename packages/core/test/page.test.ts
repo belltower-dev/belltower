@@ -72,6 +72,29 @@ describe("buildPage", () => {
     expect(result.files["index.md"]).toContain("Days, oldest first")
   })
 
+  it("draws the band in the dark mode's colors, with notices under it", async () => {
+    const notice = { file: "notice.md", text: "---\ntype: notice\ntitle: New address\nstart: 2026-11-15T00:00:00Z\n---\nThis page has moved.\n" }
+    const build = async (page: Record<string, unknown>) => {
+      const c = config(page)
+      const result = await buildPage({ store: await world(c, [notice]), clock, siteUrl: "https://status.example.com/" })
+      if (!result.ok) throw new Error(result.problems.join("\n"))
+      return { index: String(result.files["index.html"]), css: String(result.files["style.css"]) }
+    }
+    const plain = await build({})
+    expect(plain.index).toMatch(/<body(?! class)/)
+    expect(plain.css).not.toContain(".band .site-header, .band .hero {")
+    expect(plain.index.indexOf("This page has moved.")).toBeGreaterThan(0)
+    expect(plain.index.indexOf("This page has moved.")).toBeLessThan(plain.index.indexOf('class="hero"'))
+    const banded = await build({ design: { band: true, dots: true, pills: true } })
+    expect(banded.index).toContain('<body class="band dots pills"')
+    expect(banded.index.indexOf("This page has moved.")).toBeGreaterThan(banded.index.indexOf('class="hero"'))
+    const scope = banded.css.split(".band .site-header, .band .hero {")[1]?.split("}")[0] ?? ""
+    expect(scope).toContain("--background: oklch(0.145 0 0);")
+    expect(scope).toContain("--state-operational: oklch(0.75 0.13 155);")
+    // Everything in the band resets its text color with its surface, or it inherits the page's.
+    for (const part of [".band > .skip", ".band .site-header", ".band .hero"]) expect(banded.css).toMatch(new RegExp(`\\n${part.replace(".", "\\.")} \\{[^}]*[ ;]color: var\\(--foreground\\)`))
+  })
+
   it("escapes note text and allows only safe links", async () => {
     const note = { file: "x.md", text: "---\ntype: incident\ntitle: <script>alert(1)</script>\ncomponent: API\nstart: 2026-11-15T13:00:00Z\n---\nSee [the plan](https://example.com/plan) and [this](javascript:alert(1)).\n" }
     const result = await buildPage({ store: await world(config(), [note]), clock, siteUrl: "https://status.example.com/" })

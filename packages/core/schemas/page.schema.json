@@ -30,6 +30,16 @@
           },
           "additionalProperties": false
         },
+        "design": {
+          "type": "object",
+          "description": "Layout choices a theme's variables can't express.",
+          "properties": {
+            "band": { "type": "boolean", "description": "The header and headline sit on a full-width band in the dark mode's colors." },
+            "dots": { "type": "boolean", "description": "A dot pattern behind the band's headline. Needs band." },
+            "pills": { "type": "boolean", "description": "Fully rounded buttons, tabs and select." }
+          },
+          "additionalProperties": false
+        },
         "footer": {
           "type": "object",
           "required": ["links"],

@@ -81,6 +81,7 @@ describe("published schemas", () => {
     const result = validateConfig(
       {
         page: {
+          design: { band: true, dots: true, pills: true },
           name: "Example",
           link: "https://example.com/",
           logo: { src: "logo.svg", alt: "Example", wordmark: true },

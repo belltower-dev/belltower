@@ -1,4 +1,4 @@
-import type { PageConfig, StateMark } from "../config.ts"
+import type { PageConfig, PageDesign, StateMark } from "../config.ts"
 import { contrast, nearestPassing, parseColor, type Rgb } from "./color.ts"
 
 /*
@@ -29,7 +29,7 @@ export interface ResolvedTheme {
   dark: ModeVars
   radius: string
   /** Font families named by the theme. */
-  fonts: { sans?: string; mono?: string; serif?: string }
+  fonts: { sans?: string; heading?: string; mono?: string; serif?: string }
 }
 
 export interface ThemeProblem {
@@ -171,9 +171,11 @@ export function resolveTheme(theme: RegistryTheme = NEUTRAL_THEME, states: PageC
   const fonts: ResolvedTheme["fonts"] = {}
   const font = (key: string) => shared[key] ?? theme.cssVars.light?.[key]
   const sans = font("font-sans")
+  const heading = font("font-heading")
   const mono = font("font-mono")
   const serif = font("font-serif")
   if (sans) fonts.sans = sans
+  if (heading) fonts.heading = heading
   if (mono) fonts.mono = mono
   if (serif) fonts.serif = serif
   return { light: forMode("light"), dark: forMode("dark"), radius, fonts }
@@ -184,9 +186,11 @@ export function resolveTheme(theme: RegistryTheme = NEUTRAL_THEME, states: PageC
  * 4.5:1 on the background, cards and muted surfaces; state marks 3:1 on
  * the background and cards; the primary button's text 4.5:1 on its fill.
  * Control borders and the focus outline use the text colors, so they pass
- * when the text does. Returns every failure; an empty list passes.
+ * when the text does. The band uses the dark mode's colors, so the dark
+ * pairs cover it; text over its dots is checked against the dots too.
+ * Returns every failure; an empty list passes.
  */
-export function checkContrast(theme: ResolvedTheme): ThemeProblem[] {
+export function checkContrast(theme: ResolvedTheme, design: PageDesign = {}): ThemeProblem[] {
   const problems: ThemeProblem[] = []
   for (const mode of ["light", "dark"] as const) {
     const vars = theme[mode]
@@ -234,8 +238,25 @@ export function checkContrast(theme: ResolvedTheme): ThemeProblem[] {
     pair("primary-foreground", "primary", "Button text", "the primary color", 4.5)
     pair("primary", "background", "The primary button", "the page background", 3)
   }
+  if (design.band && design.dots) {
+    const text = parseColor(theme.dark.foreground ?? "")
+    const page = parseColor(theme.dark.background ?? "")
+    if (text && page) {
+      const dot = blend({ ...text, a: text.a * DOT_OPACITY }, page)
+      for (const [name, label] of [["foreground", "Text"], ["muted-foreground", "Secondary text"]] as const) {
+        const fg = parseColor(theme.dark[name] ?? "")
+        if (!fg) continue
+        const ratio = contrast(fg, dot)
+        if (ratio + 1e-9 >= 4.5) continue
+        problems.push({ mode: "dark", pair: `${label} on the band's dots`, foreground: theme.dark[name] ?? "", background: `the text color at ${DOT_OPACITY * 100}%`, ratio: Math.floor(ratio * 100) / 100, need: 4.5, suggestion: nearestPassing(fg, dot, 4.5), variable: name })
+      }
+    }
+  }
   return problems
 }
+
+/** How strongly the band's dots are drawn, as a share of the text color. */
+export const DOT_OPACITY = 0.18
 
 function blend(fg: Rgb, bg: Rgb): Rgb {
   return { r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 }
